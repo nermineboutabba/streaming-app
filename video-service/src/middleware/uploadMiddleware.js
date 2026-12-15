@@ -1,13 +1,20 @@
 const multer = require('multer');
+const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 
+const UPLOAD_DIR = path.resolve(
+    process.env.UPLOAD_DIR || path.join(__dirname, '../uploads')
+);
+
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 // STORAGE CONFIGURATION
 const storage = multer.diskStorage({
 
     destination: (req, file, cb) => {
-        cb(null, 'src/uploads/');
+        fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+        cb(null, UPLOAD_DIR);
     },
 
     filename: (req, file, cb) => {

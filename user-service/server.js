@@ -1,11 +1,37 @@
 import grpc from '@grpc/grpc-js';
 import protoLoader from '@grpc/proto-loader';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { v4 as uuidv4 } from 'uuid';
+import client from 'prom-client';
 import { getDB, saveDB } from './db.js';
 import { hashPassword, comparePassword, generateToken, verifyToken } from './auth.js';
 import { publishUserCreated } from './kafka.js';
+
+const GRPC_PORT = process.env.GRPC_PORT || '50051';
+const METRICS_PORT = parseInt(process.env.METRICS_PORT || '3000', 10);
+
+// Prometheus metrics
+const register = new client.Registry();
+client.collectDefaultMetrics({ register, prefix: 'user_service_' });
+
+const grpcRequestsTotal = new client.Counter({
+  name: 'user_service_grpc_requests_total',
+  help: 'Total gRPC requests handled by user-service',
+  labelNames: ['method', 'status'],
+  registers: [register]
+});
+
+function instrument(method, handler) {
+  return async (call, callback) => {
+    const wrappedCallback = (err, response) => {
+      grpcRequestsTotal.inc({ method, status: err ? 'error' : 'ok' });
+      callback(err, response);
+    };
+    return handler(call, wrappedCallback);
+  };
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -260,14 +286,51 @@ const userService = {
   }
 };
 
+// Lightweight HTTP server for Kubernetes health probes and Prometheus /metrics
+function startHealthAndMetricsServer() {
+  const httpServer = http.createServer(async (req, res) => {
+    if (req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        status: 'ok',
+        service: 'user-service',
+        uptime: process.uptime()
+      }));
+    }
+    if (req.url === '/ready') {
+      const ready = Boolean(db);
+      res.writeHead(ready ? 200 : 503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        status: ready ? 'ready' : 'not_ready',
+        service: 'user-service'
+      }));
+    }
+    if (req.url === '/metrics') {
+      res.writeHead(200, { 'Content-Type': register.contentType });
+      return res.end(await register.metrics());
+    }
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Not found' }));
+  });
+
+  httpServer.listen(METRICS_PORT, '0.0.0.0', () => {
+    console.log(`✅ User Service health/metrics HTTP server running on 0.0.0.0:${METRICS_PORT}`);
+  });
+}
+
 // Start gRPC server
 async function startServer() {
+  startHealthAndMetricsServer();
   await initDB();
 
-  const server = new grpc.Server();
-  server.addService(userProto.UserService.service, userService);
+  const instrumentedService = Object.fromEntries(
+    Object.entries(userService).map(([name, fn]) => [name, instrument(name, fn)])
+  );
 
-  const bindAddress = '0.0.0.0:50051';
+  const server = new grpc.Server();
+  server.addService(userProto.UserService.service, instrumentedService);
+
+  const bindAddress = `0.0.0.0:${GRPC_PORT}`;
   server.bindAsync(
     bindAddress,
     grpc.ServerCredentials.createInsecure(),

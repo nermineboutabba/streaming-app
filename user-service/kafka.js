@@ -1,10 +1,10 @@
 import { Kafka } from 'kafkajs';
 
 // Config mta3 Kafka: ykallem localhost:9092 elli f-west Docker
-const kafkaBroker = process.env.KAFKA_BROKER || 'localhost:9092';
+const kafkaBrokers = (process.env.KAFKA_BROKER || 'localhost:9092').split(',').map(b => b.trim());
 const kafka = new Kafka({
   clientId: 'user-service',
-  brokers: [kafkaBroker],
+  brokers: kafkaBrokers,
   retry: {
     initialRetryTime: 100,
     retries: 5

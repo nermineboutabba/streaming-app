@@ -240,7 +240,7 @@ function startGrpcServer() {
 
 
     // gRPC server port
-    const GRPC_PORT = '0.0.0.0:50052';
+    const GRPC_PORT = `0.0.0.0:${process.env.GRPC_PORT || '50052'}`;
 
 
     // Bind server to port

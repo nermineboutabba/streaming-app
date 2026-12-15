@@ -1,8 +1,16 @@
 import { createRxDatabase } from 'rxdb'
 import { getRxStorageMemory } from 'rxdb/plugins/storage-memory'
 import fs from 'fs'
+import path from 'path'
 
-const DATA_FILE = './data.json'
+const DATA_FILE = path.resolve(process.env.DATA_FILE || './data/data.json')
+
+function ensureDataDir() {
+  const dir = path.dirname(DATA_FILE)
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true })
+  }
+}
 
 const userSchema = {
   version: 0,
@@ -46,11 +54,13 @@ export async function getDB() {
     subscriptions: { schema: subscriptionSchema }
   })
 
+  ensureDataDir()
+
   if (fs.existsSync(DATA_FILE)) {
     const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))
     if (data.users?.length)         await db.users.bulkInsert(data.users)
     if (data.subscriptions?.length) await db.subscriptions.bulkInsert(data.subscriptions)
-    console.log('✅ Data loaded from file')
+    console.log('✅ Data loaded from file:', DATA_FILE)
   }
 
   console.log('✅ RxDB connected')
@@ -59,11 +69,12 @@ export async function getDB() {
 
 export async function saveDB() {
   if (!db) return
+  ensureDataDir()
   const users         = await db.users.find().exec()
   const subscriptions = await db.subscriptions.find().exec()
   fs.writeFileSync(DATA_FILE, JSON.stringify({
     users:         users.map(u => u.toJSON()),
     subscriptions: subscriptions.map(s => s.toJSON())
   }, null, 2))
-  console.log('✅ Data saved to file')
+  console.log('✅ Data saved to file:', DATA_FILE)
 }

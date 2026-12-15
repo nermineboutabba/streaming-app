@@ -3,13 +3,136 @@ const { startStandaloneServer } = require('@apollo/server/standalone');
 
 const express = require('express');
 const bodyParser = require('body-parser');
+const cors = require('cors');
+const http = require('http');
+const https = require('https');
+const { URL } = require('url');
+const client = require('prom-client');
 
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
 
 const path = require('path');
 
+/* ======================================================
+   CONFIGURATION (ENVIRONMENT VARIABLES)
+====================================================== */
+
+const PORT = parseInt(process.env.PORT || '3001', 10);
+const GRAPHQL_PORT = parseInt(process.env.GRAPHQL_PORT || '4000', 10);
+const USER_SERVICE_URL = process.env.USER_SERVICE_URL || 'localhost:50051';
+const VIDEO_SERVICE_URL = process.env.VIDEO_SERVICE_URL || 'localhost:50052';
+const VIDEO_HTTP_URL = process.env.VIDEO_HTTP_URL || 'http://localhost:3002';
+const INTERACTION_SERVICE_URL = process.env.INTERACTION_SERVICE_URL || 'localhost:50053';
+
+/* ======================================================
+   PROMETHEUS METRICS
+====================================================== */
+
+const register = new client.Registry();
+client.collectDefaultMetrics({ register, prefix: 'gateway_' });
+
+const httpRequestsTotal = new client.Counter({
+    name: 'gateway_http_requests_total',
+    help: 'Total number of HTTP requests handled by gateway',
+    labelNames: ['method', 'route', 'status_code'],
+    registers: [register]
+});
+
+const httpRequestDuration = new client.Histogram({
+    name: 'gateway_http_request_duration_seconds',
+    help: 'Duration of HTTP requests handled by gateway in seconds',
+    labelNames: ['method', 'route', 'status_code'],
+    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+    registers: [register]
+});
+
 const app = express();
+app.use(cors());
+
+// Request instrumentation middleware
+app.use((req, res, next) => {
+    if (req.path === '/metrics') return next();
+    const end = httpRequestDuration.startTimer();
+    res.on('finish', () => {
+        const route = req.route ? req.route.path : req.path;
+        const labels = {
+            method: req.method,
+            route,
+            status_code: String(res.statusCode)
+        };
+        httpRequestsTotal.inc(labels);
+        end(labels);
+    });
+    next();
+});
+
+/* ======================================================
+   HEALTH & METRICS ENDPOINTS
+====================================================== */
+
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        status: 'ok',
+        service: 'gateway',
+        uptime: process.uptime()
+    });
+});
+
+app.get('/ready', (req, res) => {
+    res.status(200).json({
+        status: 'ready',
+        service: 'gateway'
+    });
+});
+
+app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', register.contentType);
+    res.end(await register.metrics());
+});
+
+/* ======================================================
+   STREAMING HTTP PROXY FOR VIDEO UPLOADS & STATIC MEDIA
+   (Registered before bodyParser.json to preserve multipart stream)
+====================================================== */
+
+function proxyToVideoService(req, res, targetPath) {
+    const targetUrl = new URL(targetPath, VIDEO_HTTP_URL);
+    const transport = targetUrl.protocol === 'https:' ? https : http;
+    const headers = { ...req.headers, host: targetUrl.host };
+
+    const proxyReq = transport.request(
+        {
+            hostname: targetUrl.hostname,
+            port: targetUrl.port,
+            path: targetUrl.pathname + targetUrl.search,
+            method: req.method,
+            headers
+        },
+        (proxyRes) => {
+            res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+            proxyRes.pipe(res, { end: true });
+        }
+    );
+
+    proxyReq.on('error', (err) => {
+        console.error('Video HTTP proxy error:', err.message);
+        if (!res.headersSent) {
+            res.status(502).json({ error: 'Video service unavailable' });
+        }
+    });
+
+    req.pipe(proxyReq, { end: true });
+}
+
+app.post('/api/videos/upload', (req, res) => {
+    proxyToVideoService(req, res, '/api/videos/upload');
+});
+
+app.use('/uploads', (req, res) => {
+    proxyToVideoService(req, res, `/uploads${req.url}`);
+});
+
 app.use(bodyParser.json());
 
 /* ======================================================
@@ -34,19 +157,19 @@ const videoProto = grpc.loadPackageDefinition(videoPackage).video;
 
 const interactionClient =
     new interactionProto.InteractionService(
-        'localhost:50053',
+        INTERACTION_SERVICE_URL,
         grpc.credentials.createInsecure()
     );
 
 const userClient =
     new userProto.UserService(
-        'localhost:50051',
+        USER_SERVICE_URL,
         grpc.credentials.createInsecure()
     );
 
 const videoClient =
     new videoProto.VideoService(
-        'localhost:50052',
+        VIDEO_SERVICE_URL,
         grpc.credentials.createInsecure()
     );
 
@@ -357,9 +480,9 @@ app.get('/api/comments/:videoId', (req, res) => {
    START EXPRESS SERVER
 ====================================================== */
 
-app.listen(3001, () => {
+app.listen(PORT, '0.0.0.0', () => {
 
-    console.log('✅ API Gateway running on port 3001');
+    console.log(`✅ API Gateway running on port ${PORT}`);
 });
 
 /* ======================================================
@@ -497,7 +620,7 @@ const server = new ApolloServer({
 async function startGraphQL() {
 
     const { url } = await startStandaloneServer(server, {
-        listen: { port: 4000 }
+        listen: { port: GRAPHQL_PORT, host: '0.0.0.0' }
     });
 
     console.log(`🚀 GraphQL Gateway running at ${url}`);

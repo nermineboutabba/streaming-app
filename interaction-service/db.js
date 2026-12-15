@@ -1,10 +1,16 @@
 const sqlite3 = require('sqlite3').verbose();
+const fs = require('fs');
 const path = require('path');
 
-const dbPath = path.resolve(__dirname, 'interactions.db');
+const dbPath = path.resolve(
+    process.env.DB_PATH || path.join(__dirname, 'data', 'interactions.db')
+);
+
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
 const db = new sqlite3.Database(dbPath, (err) => {
     if (err) console.error("Erreur d'ouverture DB:", err.message);
-    else console.log("✅ Base de données SQLite3 connectée.");
+    else console.log("✅ Base de données SQLite3 connectée:", dbPath);
 });
 
 db.serialize(() => {
