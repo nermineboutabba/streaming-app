@@ -1,0 +1,22 @@
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
+    container_name: streaming-jenkins
+    # Root user allows access to host Docker Desktop socket on Windows/Linux
+    user: root
+    ports:
+      - "${JENKINS_PORT:-8081}:8080"
+      - "50000:50000"
+    environment:
+      DOCKER_BUILDKIT: "1"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - trivy_cache:/root/.cache/trivy
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+  trivy_cache:
