@@ -240,7 +240,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Latence p95 du gateway",
+      "title": "Latence p95",
       "description": "95 % des requêtes sont plus rapides que cette valeur.",
       "datasource": {
         "type": "prometheus",
@@ -624,7 +624,8 @@
             "lineWidth": 2,
             "fillOpacity": 0,
             "showPoints": "never",
-            "lineInterpolation": "linear"
+            "lineInterpolation": "linear",
+            "axisSoftMax": 0.1
           }
         },
         "overrides": [
@@ -704,7 +705,7 @@
         "x": 0,
         "y": 14,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -780,7 +781,7 @@
         "x": 12,
         "y": 14,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -828,7 +829,8 @@
             "lineWidth": 2,
             "fillOpacity": 0,
             "showPoints": "never",
-            "lineInterpolation": "linear"
+            "lineInterpolation": "linear",
+            "axisSoftMax": 1
           }
         },
         "overrides": [
@@ -902,7 +904,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 23,
         "w": 24,
         "h": 1
       },
@@ -919,9 +921,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 24,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -1038,9 +1040,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 24,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -1153,7 +1155,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 34,
         "w": 24,
         "h": 1
       },
@@ -1170,7 +1172,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 35,
         "w": 12,
         "h": 8
       },
@@ -1229,7 +1231,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 35,
         "w": 12,
         "h": 8
       },
@@ -1288,9 +1290,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 43,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -1374,9 +1376,9 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 40,
+        "y": 43,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -1441,9 +1443,9 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 40,
+        "y": 43,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
