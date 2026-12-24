@@ -1,0 +1,83 @@
+# Réglages du chart Helm kube-prometheus-stack (version testée : 96.9.5).
+# Configuration volontairement légère : le cluster n'a que 2 nœuds t3.medium.
+
+# Pas de règles ni de dashboards par défaut : on utilise alerts.yaml et dashboards/.
+defaultRules:
+  create: false
+
+# EKS gère lui-même ces composants : ils ne sont pas accessibles à Prometheus.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# Les alertes sont visibles dans Prometheus et Grafana ; aucun envoi d'e-mail.
+alertmanager:
+  enabled: false
+
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    # Stockage temporaire : le cluster est détruit après chaque session,
+    # donc aucun volume EBS à supprimer.
+    retention: 2d
+    # Accepte les ServiceMonitor et PrometheusRule créés en dehors du chart.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+      limits:
+        memory: 1Gi
+
+grafana:
+  defaultDashboardsEnabled: false
+  # Le mot de passe vient d'un Secret créé à la main, jamais de Git.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # Accès par "kubectl port-forward" : pas de Load Balancer supplémentaire.
+  service:
+    type: ClusterIP
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+    datasources:
+      alertmanager:
+        enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+# Métriques des nœuds (CPU, RAM, disque).
+nodeExporter:
+  enabled: true
+
+# État des objets Kubernetes (pods, redémarrages, HPA).
+kubeStateMetrics:
+  enabled: true

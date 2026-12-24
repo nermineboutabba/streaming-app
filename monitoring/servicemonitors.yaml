@@ -1,0 +1,77 @@
+# Un ServiceMonitor indique à Prometheus quel Service interroger pour lire /metrics.
+# Les labels et les noms de ports viennent du chart helm/streaming-app.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gateway
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: streaming-app
+spec:
+  namespaceSelector:
+    matchNames:
+      - streaming-app
+  selector:
+    matchLabels:
+      app: gateway
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: user-service
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: streaming-app
+spec:
+  namespaceSelector:
+    matchNames:
+      - streaming-app
+  selector:
+    matchLabels:
+      app: user-service
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: video-service
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: streaming-app
+spec:
+  namespaceSelector:
+    matchNames:
+      - streaming-app
+  selector:
+    matchLabels:
+      app: video-service
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: interaction-service
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: streaming-app
+spec:
+  namespaceSelector:
+    matchNames:
+      - streaming-app
+  selector:
+    matchLabels:
+      app: interaction-service
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
