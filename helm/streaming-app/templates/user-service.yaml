@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  labels:
+    app: user-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: "{{ .Values.global.awsAccountId }}.dkr.ecr.{{ .Values.global.awsRegion }}.amazonaws.com/{{ .Values.userService.repository }}:{{ .Values.userService.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.userService.grpcPort }}
+            - name: metrics
+              containerPort: {{ .Values.userService.metricsPort }}
+          envFrom:
+            - configMapRef:
+                name: streaming-app-config
+          env:
+            - name: GRPC_PORT
+              value: {{ .Values.userService.grpcPort | quote }}
+            - name: METRICS_PORT
+              value: {{ .Values.userService.metricsPort | quote }}
+            - name: DATA_FILE
+              value: "/app/data/data.json"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecretName }}
+                  key: JWT_SECRET
+          volumeMounts:
+            - name: user-data
+              mountPath: /app/data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.userService.resources | nindent 12 }}
+      volumes:
+        - name: user-data
+          persistentVolumeClaim:
+            claimName: user-service-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  labels:
+    app: user-service
+spec:
+  type: ClusterIP
+  selector:
+    app: user-service
+  ports:
+    - name: grpc
+      port: {{ .Values.userService.grpcPort }}
+      targetPort: {{ .Values.userService.grpcPort }}
+    - name: metrics
+      port: {{ .Values.userService.metricsPort }}
+      targetPort: {{ .Values.userService.metricsPort }}

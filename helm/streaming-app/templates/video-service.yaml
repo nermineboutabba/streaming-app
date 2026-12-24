@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-service
+  labels:
+    app: video-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: video-service
+  template:
+    metadata:
+      labels:
+        app: video-service
+    spec:
+      containers:
+        - name: video-service
+          image: "{{ .Values.global.awsAccountId }}.dkr.ecr.{{ .Values.global.awsRegion }}.amazonaws.com/{{ .Values.videoService.repository }}:{{ .Values.videoService.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.videoService.httpPort }}
+            - name: grpc
+              containerPort: {{ .Values.videoService.grpcPort }}
+          envFrom:
+            - configMapRef:
+                name: streaming-app-config
+          env:
+            - name: PORT
+              value: {{ .Values.videoService.httpPort | quote }}
+            - name: GRPC_PORT
+              value: {{ .Values.videoService.grpcPort | quote }}
+            - name: DB_PATH
+              value: "/app/data/videos.db"
+            - name: UPLOAD_DIR
+              value: "/app/uploads"
+          volumeMounts:
+            - name: video-data
+              mountPath: /app/data
+            - name: video-uploads
+              mountPath: /app/uploads
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.videoService.resources | nindent 12 }}
+      volumes:
+        - name: video-data
+          persistentVolumeClaim:
+            claimName: video-service-data-pvc
+        - name: video-uploads
+          persistentVolumeClaim:
+            claimName: video-service-uploads-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: video-service
+  labels:
+    app: video-service
+spec:
+  type: ClusterIP
+  selector:
+    app: video-service
+  ports:
+    - name: http
+      port: {{ .Values.videoService.httpPort }}
+      targetPort: {{ .Values.videoService.httpPort }}
+    - name: grpc
+      port: {{ .Values.videoService.grpcPort }}
+      targetPort: {{ .Values.videoService.grpcPort }}

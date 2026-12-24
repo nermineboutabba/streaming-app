@@ -1,0 +1,90 @@
+global:
+  awsAccountId: "123456789012" # À remplacer par ton vrai AWS Account ID avant le déploiement Phase 4
+  awsRegion: "eu-west-3"
+  imagePullPolicy: IfNotPresent
+
+storage:
+  storageClassName: gp2
+  userDataSize: 1Gi
+  videoDataSize: 1Gi
+  videoUploadsSize: 5Gi
+  interactionDataSize: 1Gi
+
+secrets:
+  existingSecretName: streaming-app-secret
+  create: false # Laisser à false sur Git ; injecter JWT_SECRET hors Git via kubectl ou --set
+  jwtSecret: ""
+
+config:
+  jwtExpires: "1d"
+  kafkaBroker: "kafka:9092"
+
+gateway:
+  repository: "streaming-gateway"
+  tag: "latest" # Sera remplacé par le tag versionné produit par Jenkins (Push #5)
+  replicas: 1
+  httpPort: 3001
+  graphqlPort: 4000
+  serviceType: LoadBalancer
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  hpa:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 60
+
+userService:
+  repository: "streaming-user"
+  tag: "latest"
+  grpcPort: 50051
+  metricsPort: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+videoService:
+  repository: "streaming-video"
+  tag: "latest"
+  httpPort: 3002
+  grpcPort: 50052
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+interactionService:
+  repository: "streaming-interaction"
+  tag: "latest"
+  grpcPort: 50053
+  metricsPort: 3003
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+kafka:
+  image: "apache/kafka:3.8.0"
+  port: 9092
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi

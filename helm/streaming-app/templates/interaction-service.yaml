@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: interaction-service
+  labels:
+    app: interaction-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: interaction-service
+  template:
+    metadata:
+      labels:
+        app: interaction-service
+    spec:
+      containers:
+        - name: interaction-service
+          image: "{{ .Values.global.awsAccountId }}.dkr.ecr.{{ .Values.global.awsRegion }}.amazonaws.com/{{ .Values.interactionService.repository }}:{{ .Values.interactionService.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.interactionService.grpcPort }}
+            - name: metrics
+              containerPort: {{ .Values.interactionService.metricsPort }}
+          envFrom:
+            - configMapRef:
+                name: streaming-app-config
+          env:
+            - name: GRPC_PORT
+              value: {{ .Values.interactionService.grpcPort | quote }}
+            - name: METRICS_PORT
+              value: {{ .Values.interactionService.metricsPort | quote }}
+            - name: DB_PATH
+              value: "/app/data/interactions.db"
+          volumeMounts:
+            - name: interaction-data
+              mountPath: /app/data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.interactionService.resources | nindent 12 }}
+      volumes:
+        - name: interaction-data
+          persistentVolumeClaim:
+            claimName: interaction-service-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: interaction-service
+  labels:
+    app: interaction-service
+spec:
+  type: ClusterIP
+  selector:
+    app: interaction-service
+  ports:
+    - name: grpc
+      port: {{ .Values.interactionService.grpcPort }}
+      targetPort: {{ .Values.interactionService.grpcPort }}
+    - name: metrics
+      port: {{ .Values.interactionService.metricsPort }}
+      targetPort: {{ .Values.interactionService.metricsPort }}

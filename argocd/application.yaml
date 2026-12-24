@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: streaming-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/nermineboutabba/streaming-app.git
+    targetRevision: main
+    path: helm/streaming-app
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: streaming-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
