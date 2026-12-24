@@ -41,8 +41,11 @@ Environnement : les 4 images du projet et Kafka dans Docker, sans Kubernetes.
 | Charge de 45 s, 10 connexions | 12 022 requêtes réussies, 0 erreur, 267 requêtes/s, p95 de 62 ms |
 | Cibles Prometheus | 4 services UP |
 | Requêtes du dashboard | Toutes acceptées par Prometheus |
+| Dashboard Grafana | Trafic et Node.js affichés correctement ; nœuds et HPA vides, car ils demandent Kubernetes |
 | Alertes (`promtool test rules`) | Les 2 se déclenchent sur une panne simulée, et restent inactives sinon |
 | ServiceMonitors et alertes | Acceptés par un cluster Kubernetes local |
+
+![Dashboard Grafana pendant un test local](captures/dashboard-local.png)
 
 ## 4. Résultats sur EKS
 

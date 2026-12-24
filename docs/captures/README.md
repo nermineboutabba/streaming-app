@@ -2,6 +2,8 @@
 
 Toutes les captures, sauf la dernière, se prennent **avant** la suppression. Masquer l'ID de compte AWS, les adresses e-mail, les jetons et les mots de passe.
 
+`dashboard-local.png` vient d'un test local avec Docker : elle ne remplace pas les captures sur EKS.
+
 | Fait | Fichier | Contenu |
 |---|---|---|
 | [ ] | `aws-eks.png` | Cluster EKS et nœuds `Ready` |
