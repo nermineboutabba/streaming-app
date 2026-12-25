@@ -9,8 +9,8 @@ pipeline {
         )
         string(
             name: 'AWS_REGION',
-            defaultValue: 'eu-west-3',
-            description: 'AWS region hosting the 4 Amazon ECR repositories'
+            defaultValue: 'us-east-1',
+            description: 'AWS region hosting the 4 Amazon ECR repositories (us-east-1 for AWS Academy Learner Lab)'
         )
     }
 
@@ -91,6 +91,7 @@ pipeline {
                 withCredentials([
                     string(credentialsId: 'aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
                     string(credentialsId: 'aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
+                    string(credentialsId: 'aws-session-token', variable: 'AWS_SESSION_TOKEN'),
                     string(credentialsId: 'aws-account-id', variable: 'AWS_ACCOUNT_ID')
                 ]) {
                     script {
