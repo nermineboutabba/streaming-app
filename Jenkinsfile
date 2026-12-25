@@ -107,9 +107,13 @@ pipeline {
                             sh """
                                 docker tag ${repo}:${env.IMAGE_TAG} ${ecrRegistry}/${repo}:${env.IMAGE_TAG}
                                 docker tag ${repo}:${env.IMAGE_TAG} ${ecrRegistry}/${repo}:latest
-                                docker push ${ecrRegistry}/${repo}:${env.IMAGE_TAG}
-                                docker push ${ecrRegistry}/${repo}:latest
                             """
+                            retry(4) {
+                                sh """
+                                    docker push ${ecrRegistry}/${repo}:${env.IMAGE_TAG}
+                                    docker push ${ecrRegistry}/${repo}:latest
+                                """
+                            }
                         }
 
                         sh "docker logout ${ecrRegistry}"
