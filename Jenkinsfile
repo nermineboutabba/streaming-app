@@ -67,11 +67,13 @@ pipeline {
         stage('Trivy Security Scan (Fail on CRITICAL)') {
             steps {
                 script {
+                    sh 'trivy image --download-db-only --no-progress || echo "Using cached Trivy DB"'
                     def repos = ['streaming-gateway', 'streaming-user', 'streaming-video', 'streaming-interaction']
                     for (repo in repos) {
                         echo "=== Scanning ${repo}:${env.IMAGE_TAG} with Trivy ==="
                         sh """
                             trivy image \
+                              --skip-db-update \
                               --scanners vuln \
                               --exit-code 1 \
                               --severity CRITICAL \
