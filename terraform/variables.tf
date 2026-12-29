@@ -1,7 +1,7 @@
 variable "aws_region" {
-  description = "Région AWS cible (alignée sur le Jenkinsfile)"
+  description = "Région AWS cible (AWS Academy Learner Lab)"
   type        = string
-  default     = "eu-west-3"
+  default     = "us-east-1"
 }
 
 variable "project_name" {
@@ -16,6 +16,12 @@ variable "cluster_name" {
   default     = "streaming-app-eks"
 }
 
+variable "lab_role_name" {
+  description = "Nom du rôle IAM pré-créé dans AWS Academy Learner Lab"
+  type        = string
+  default     = "LabRole"
+}
+
 variable "ecr_repositories" {
   description = "Noms exacts des 4 dépôts ECR attendus par le Jenkinsfile"
   type        = list(string)
@@ -24,21 +30,5 @@ variable "ecr_repositories" {
     "streaming-user",
     "streaming-video",
     "streaming-interaction"
-  ]
-}
-
-variable "budget_limit_usd" {
-  description = "Plafond mensuel AWS Budgets en USD"
-  type        = string
-  default     = "15"
-}
-
-variable "budget_emails" {
-  description = "Liste des 3 e-mails de l'équipe pour les alertes AWS Budgets"
-  type        = list(string)
-  default = [
-    "nermine@example.com",
-    "chourouk@example.com",
-    "farah@example.com"
   ]
 }

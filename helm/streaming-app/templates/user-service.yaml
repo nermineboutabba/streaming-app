@@ -16,6 +16,8 @@ spec:
       labels:
         app: user-service
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: user-service
           image: "{{ .Values.global.awsAccountId }}.dkr.ecr.{{ .Values.global.awsRegion }}.amazonaws.com/{{ .Values.userService.repository }}:{{ .Values.userService.tag }}"

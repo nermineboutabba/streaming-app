@@ -1,5 +1,5 @@
 output "aws_account_id" {
-  description = "AWS Account ID à transmettre à Nermine"
+  description = "AWS Account ID"
   value       = data.aws_caller_identity.current.account_id
 }
 
@@ -13,11 +13,6 @@ output "ecr_repository_urls" {
   value       = { for k, v in aws_ecr_repository.microservices : k => v.repository_url }
 }
 
-output "ci_iam_user_name" {
-  description = "Nom de l'utilisateur IAM dédié à la CI Jenkins"
-  value       = aws_iam_user.ci_ecr_user.name
-}
-
 output "cluster_name" {
   description = "Nom du cluster EKS"
   value       = module.eks.cluster_name
@@ -26,4 +21,9 @@ output "cluster_name" {
 output "cluster_endpoint" {
   description = "Endpoint API du cluster EKS"
   value       = module.eks.cluster_endpoint
+}
+
+output "kubeconfig_command" {
+  description = "Commande pour configurer kubectl"
+  value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
 }

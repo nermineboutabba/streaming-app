@@ -16,6 +16,8 @@ spec:
       labels:
         app: interaction-service
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: interaction-service
           image: "{{ .Values.global.awsAccountId }}.dkr.ecr.{{ .Values.global.awsRegion }}.amazonaws.com/{{ .Values.interactionService.repository }}:{{ .Values.interactionService.tag }}"

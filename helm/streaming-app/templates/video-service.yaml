@@ -16,6 +16,8 @@ spec:
       labels:
         app: video-service
     spec:
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: video-service
           image: "{{ .Values.global.awsAccountId }}.dkr.ecr.{{ .Values.global.awsRegion }}.amazonaws.com/{{ .Values.videoService.repository }}:{{ .Values.videoService.tag }}"
