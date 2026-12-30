@@ -15,15 +15,15 @@ output "ecr_repository_urls" {
 
 output "cluster_name" {
   description = "Nom du cluster EKS"
-  value       = module.eks.cluster_name
+  value       = aws_eks_cluster.main.name
 }
 
 output "cluster_endpoint" {
   description = "Endpoint API du cluster EKS"
-  value       = module.eks.cluster_endpoint
+  value       = aws_eks_cluster.main.endpoint
 }
 
 output "kubeconfig_command" {
   description = "Commande pour configurer kubectl"
-  value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
+  value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${aws_eks_cluster.main.name}"
 }
