@@ -1,0 +1,18 @@
+# "kubectl apply -k monitoring/" applique ces ressources en une seule commande.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - servicemonitors.yaml
+  - alerts.yaml
+
+# Transforme le dashboard JSON en ConfigMap ; Grafana la charge grâce au label.
+configMapGenerator:
+  - name: streaming-app-dashboard
+    namespace: monitoring
+    files:
+      - dashboards/streaming-app.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
