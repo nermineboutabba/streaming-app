@@ -13,13 +13,13 @@ Toutes les captures, sauf la dernière, se prennent **avant** la suppression. Ma
 | [ ] | `jenkins-pipeline.png` | Build, Trivy et push ECR en vert |
 | [ ] | `jenkins-trivy.png` | Journal Trivy sans vulnérabilité CRITICAL |
 | [ ] | `argocd.png` | `streaming-app` en Healthy et Synced |
-| [ ] | `kubectl-ressources.png` | `kubectl get pods,svc,pvc,hpa -n streaming-app` |
-| [ ] | `app-e2e.png` | `e2e-test.mjs` sur l'URL du Load Balancer |
-| [ ] | `app-rest-graphql.png` | Requêtes REST et GraphQL |
-| [ ] | `prometheus-targets.png` | 4 microservices UP |
-| [ ] | `prometheus-alertes.png` | Les 2 alertes |
-| [ ] | `grafana-services.png` | Dashboard : trafic et Node.js |
-| [ ] | `grafana-cluster.png` | Dashboard : nœuds du cluster |
-| [ ] | `grafana-hpa.png` | Montée de 1 à 2 ou 3 réplicas |
-| [ ] | `hpa-watch.png` | `kubectl get hpa -w` pendant la charge |
+| [x] | `kubectl-ressources.png` | `kubectl get pods,svc,pvc,hpa -n streaming-app` |
+| [x] | `app-e2e.png` | `e2e-test.mjs` sur l'URL du Load Balancer |
+| [x] | `app-rest-graphql.png` | Requêtes REST et GraphQL |
+| [x] | `prometheus-targets.png` | 4 microservices UP |
+| [x] | `prometheus-alertes.png` | Les 2 alertes |
+| [x] | `grafana-services.png` | Dashboard : trafic et Node.js |
+| [x] | `grafana-cluster.png` | Dashboard : nœuds du cluster |
+| [x] | `grafana-hpa.png` | Montée de 1 à 2 ou 3 réplicas |
+| [x] | `hpa-watch.png` | `kubectl get hpa -w` pendant la charge |
 | [ ] | `aws-vide.png` | Console sans ressource, après suppression |
