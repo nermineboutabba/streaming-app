@@ -100,6 +100,20 @@ curl "http://$LB/health"
 
 Le nom DNS du Load Balancer peut mettre quelques minutes à répondre. Ensuite : [monitoring](monitoring.md), puis [tests](tests.md).
 
+## Problèmes rencontrés
+
+| Symptôme | Cause | Solution |
+|---|---|---|
+| `kubectl get nodes` est vide alors que les instances EC2 tournent | Les nœuds ont démarré pendant que le lab refusait leurs droits AWS | Redémarrer les instances : `aws ec2 reboot-instances --instance-ids <id-1> <id-2>` |
+| `ebs-csi-controller` plante et les volumes ne s'attachent pas (`no EC2 IMDS role found`) | Les pods ne peuvent pas lire les droits du nœud : la limite de sauts réseau vaut 1 | Pour chaque nœud : `aws ec2 modify-instance-metadata-options --instance-id <id> --http-put-response-hop-limit 2 --http-tokens required` |
+| Le HPA monte, puis le gateway revient à 1 pod | ArgoCD rétablit le `replicas: 1` du chart | Commande ci-dessous |
+
+```bash
+kubectl patch application streaming-app -n argocd --type merge -p '{"spec":{"ignoreDifferences":[{"group":"apps","kind":"Deployment","name":"gateway","jsonPointers":["/spec/replicas"]}],"syncPolicy":{"syncOptions":["CreateNamespace=true","RespectIgnoreDifferences=true"]}}}'
+```
+
+Ces réglages sont à refaire si les nœuds ou le cluster sont recréés.
+
 ## Budget
 
 Le crédit du Learner Lab est limité à 50 $ et se suit dans l'interface AWS Academy. L'alerte AWS Budgets ne fait pas partie du code Terraform : elle se crée dans la console AWS, si le lab l'autorise.
