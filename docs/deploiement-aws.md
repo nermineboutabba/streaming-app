@@ -1,38 +1,53 @@
 # Déploiement sur AWS
 
-> **Coût :** le cluster est facturé dès sa création, environ 5 à 6 $ par jour. Suivre la [procédure de suppression](suppression.md) à la fin de chaque session.
+Environnement : AWS Academy Learner Lab, région `us-east-1`, EKS 1.32.
+
+> **Coût :** le cluster est facturé dès sa création, environ 5 à 6 $ par jour. Suivre la [procédure de suppression](suppression.md) avant de fermer le lab : la fin de la session ne supprime pas l'infrastructure.
 
 ## Prérequis
 
-AWS CLI v2, Terraform 1.5 ou plus, `kubectl`, Helm 3, et un utilisateur IAM autorisé (jamais le compte root).
+AWS CLI v2, Terraform 1.5 ou plus, `kubectl`, Helm 3 ou plus, Node.js 22 et une session Learner Lab démarrée.
+
+## 1. Accès AWS
+
+Dans le Learner Lab, ouvrir *AWS Details > AWS CLI > Show* et copier le bloc dans `~/.aws/credentials` :
+
+```ini
+[default]
+aws_access_key_id=<clé>
+aws_secret_access_key=<secret>
+aws_session_token=<jeton>
+```
+
+Ces clés expirent avec la session (4 heures) : il faut les recopier à chaque fois. Elles ne doivent jamais aller dans Git.
 
 ```bash
-aws configure
+export AWS_DEFAULT_REGION=us-east-1
 aws sts get-caller-identity
 ```
 
-## 1. Infrastructure (Terraform)
+Le compte affiché doit être celui de `global.awsAccountId` dans `helm/streaming-app/values.yaml`.
 
-Créer `terraform/terraform.tfvars` (ignoré par Git) avec les vraies adresses de l'équipe :
+## 2. Infrastructure (Terraform)
 
-```hcl
-budget_emails = ["<email-1>", "<email-2>", "<email-3>"]
-```
+AWS Academy interdit de créer des rôles IAM : Terraform réutilise le rôle existant `LabRole`.
 
 ```bash
 cd terraform
 terraform init
 terraform apply -target=aws_ecr_repository.microservices   # dépôts ECR seuls, avant le premier push Jenkins
 terraform plan
-terraform apply                                            # VPC, EKS, IAM et budget
+terraform apply                                            # VPC, EKS, nœuds et add-ons
 cd ..
-aws eks update-kubeconfig --region eu-west-3 --name streaming-app-eks
+aws eks update-kubeconfig --region us-east-1 --name streaming-app-eks
 kubectl get nodes
 ```
 
-## 2. Metrics Server
+L'état Terraform est local : **garder le fichier `terraform.tfstate`**, sans lequel `terraform destroy` ne peut rien supprimer.
 
-Le HPA en a besoin et EKS ne l'installe pas par défaut.
+## 3. Metrics Server
+
+Le HPA en a besoin, et Terraform ne l'installe pas.
 
 ```bash
 kubectl get deployment metrics-server -n kube-system
@@ -41,19 +56,21 @@ kubectl get deployment metrics-server -n kube-system
 S'il est absent :
 
 ```bash
-aws eks create-addon --region eu-west-3 --cluster-name streaming-app-eks --addon-name metrics-server
+aws eks create-addon --region us-east-1 --cluster-name streaming-app-eks --addon-name metrics-server
 kubectl top nodes
 ```
 
-## 3. Secret de l'application
+## 4. Secret de l'application
+
+Le nom `streaming-secrets` est celui attendu par le chart Helm.
 
 ```bash
 kubectl create namespace streaming-app
-kubectl create secret generic streaming-app-secret -n streaming-app \
+kubectl create secret generic streaming-secrets -n streaming-app \
   --from-literal=JWT_SECRET="$(openssl rand -hex 32)"
 ```
 
-## 4. ArgoCD et application
+## 5. ArgoCD et application
 
 Vérifier d'abord dans `helm/streaming-app/values.yaml` l'ID de compte AWS et les tags publiés par Jenkins.
 
@@ -73,7 +90,7 @@ kubectl port-forward -n argocd svc/argocd-server 8443:443
 kubectl get secret argocd-initial-admin-secret -n argocd -o jsonpath="{.data.password}" | base64 -d
 ```
 
-## 5. Vérification
+## 6. Vérification
 
 ```bash
 kubectl get pods,svc,pvc,hpa -n streaming-app
@@ -82,3 +99,7 @@ curl "http://$LB/health"
 ```
 
 Le nom DNS du Load Balancer peut mettre quelques minutes à répondre. Ensuite : [monitoring](monitoring.md), puis [tests](tests.md).
+
+## Budget
+
+Le crédit du Learner Lab est limité à 50 $ et se suit dans l'interface AWS Academy. L'alerte AWS Budgets ne fait pas partie du code Terraform : elle se crée dans la console AWS, si le lab l'autorise.

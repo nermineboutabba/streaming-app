@@ -7,9 +7,9 @@ Toutes les captures, sauf la dernière, se prennent **avant** la suppression. Ma
 | Fait | Fichier | Contenu |
 |---|---|---|
 | [ ] | `aws-eks.png` | Cluster EKS et nœuds `Ready` |
-| [ ] | `aws-ecr.png` | 4 dépôts ECR avec tags versionnés |
+| [ ] | `aws-ecr.png` | 4 dépôts ECR avec le tag `6-b7eb985` |
 | [ ] | `aws-load-balancer.png` | Load Balancer actif |
-| [ ] | `aws-budget.png` | Alerte AWS Budgets |
+| [ ] | `aws-budget.png` | Alerte AWS Budgets, ou crédit du Learner Lab si le lab bloque ce service |
 | [ ] | `jenkins-pipeline.png` | Build, Trivy et push ECR en vert |
 | [ ] | `jenkins-trivy.png` | Journal Trivy sans vulnérabilité CRITICAL |
 | [ ] | `argocd.png` | `streaming-app` en Healthy et Synced |

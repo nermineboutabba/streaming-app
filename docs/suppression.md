@@ -1,6 +1,6 @@
 # Suppression des ressources AWS
 
-À exécuter après **chaque** session. L'ordre est important : le Load Balancer et les volumes EBS sont créés par Kubernetes, pas par Terraform. S'ils restent en place, `terraform destroy` peut se bloquer et ils continuent d'être facturés.
+À exécuter après **chaque** session, avant la fin des 4 heures du Learner Lab : ensuite, les clés AWS expirent. L'ordre est important : le Load Balancer et les volumes EBS sont créés par Kubernetes, pas par Terraform. S'ils restent en place, `terraform destroy` peut se bloquer et ils continuent d'être facturés.
 
 Avant de commencer : vérifier que toutes les [captures](captures/README.md) sont prises, et que `kubectl` vise le bon cluster.
 
@@ -32,23 +32,25 @@ kubectl get svc -A | grep LoadBalancer
 kubectl get pvc,pv -A
 ```
 
-Les deux commandes ne doivent plus rien lister. Sinon, attendre une minute et recommencer.
+La première commande ne doit rien lister, la seconde doit répondre `No resources found`. Sinon, attendre une minute et recommencer.
 
 ## 4. Détruire l'infrastructure
+
+À lancer depuis le poste qui a exécuté `terraform apply` : lui seul possède le fichier `terraform.tfstate`.
 
 ```bash
 cd terraform
 terraform destroy
 ```
 
-Cette commande supprime aussi les 4 dépôts ECR avec leurs images, l'utilisateur IAM de la CI et l'alerte de budget. Si AWS refuse de supprimer l'utilisateur IAM, supprimer d'abord ses clés d'accès dans la console.
+Cette commande supprime aussi les 4 dépôts ECR avec leurs images : il faudra relancer Jenkins avant un nouveau déploiement. Le rôle `LabRole` appartient à AWS Academy et reste en place. Une alerte AWS Budgets créée dans la console se supprime dans la console.
 
 ## 5. Contrôler dans AWS
 
-Région `eu-west-3`. Chaque commande doit renvoyer une liste vide.
+Région `us-east-1`. Chaque commande doit renvoyer une liste vide.
 
 ```bash
-export AWS_DEFAULT_REGION=eu-west-3
+export AWS_DEFAULT_REGION=us-east-1
 aws eks list-clusters
 aws ec2 describe-instances --filters "Name=instance-state-name,Values=pending,running,stopping,stopped" --query "Reservations[].Instances[].InstanceId"
 aws elb describe-load-balancers --query "LoadBalancerDescriptions[].LoadBalancerName"

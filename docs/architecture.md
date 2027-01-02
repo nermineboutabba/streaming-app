@@ -5,12 +5,12 @@
 ```mermaid
 flowchart TB
     U([Utilisateur]) --> LB[Load Balancer AWS]
-    subgraph AWS["AWS eu-west-3"]
+    subgraph AWS["AWS us-east-1 (Academy Learner Lab)"]
         ECR[(4 dépôts ECR)]
         subgraph VPC
             LB
             NAT[NAT Gateway]
-            subgraph EKS["Cluster EKS : 2 nœuds t3.medium, sous-réseaux privés"]
+            subgraph EKS["Cluster EKS 1.32 : 2 nœuds t3.medium, sous-réseaux privés"]
                 subgraph NS1["namespace streaming-app"]
                     GW[gateway<br/>1 à 3 pods]
                     US[user-service]
@@ -74,5 +74,6 @@ sequenceDiagram
 | Un seul réplica pour les services avec données | SQLite et les volumes EBS ne se partagent pas entre plusieurs pods |
 | HPA sur le gateway uniquement | Il ne stocke rien : on peut le multiplier sans risque |
 | Kafka dans le cluster | Évite le coût d'Amazon MSK |
+| Rôle IAM `LabRole` existant | AWS Academy interdit de créer des rôles IAM ou un fournisseur OIDC ; `LabRole` sert au cluster et aux nœuds |
 | Jenkins en local | Aucun coût AWS pour la CI |
 | Grafana sans Load Balancer | Un `port-forward` suffit, et l'interface n'est pas exposée sur Internet |
