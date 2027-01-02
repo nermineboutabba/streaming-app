@@ -1,0 +1,32 @@
+FROM jenkins/jenkins:lts-jdk21
+
+USER root
+
+# Install base tools, Docker CLI, Trivy, and AWS CLI v2
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      git \
+      unzip \
+      jq && \
+    # Docker CLI (static binary — works across Debian releases without repo mismatches)
+    curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz" -o /tmp/docker.tgz && \
+    tar -xzf /tmp/docker.tgz --strip-components=1 -C /usr/local/bin docker/docker && \
+    rm -f /tmp/docker.tgz && \
+    # Trivy vulnerability scanner
+    curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin && \
+    # AWS CLI v2
+    curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip && \
+    unzip -q /tmp/awscliv2.zip -d /tmp && \
+    /tmp/aws/install && \
+    rm -rf /tmp/aws /tmp/awscliv2.zip /var/lib/apt/lists/*
+
+# Pre-install essential Jenkins plugins for Declarative Pipelines & Credentials
+USER jenkins
+RUN jenkins-plugin-cli --plugins \
+      git \
+      workflow-aggregator \
+      pipeline-stage-view \
+      credentials-binding \
+      timestamper
