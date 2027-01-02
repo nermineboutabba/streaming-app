@@ -55,16 +55,17 @@ Tests du 02/01/2027 sur le cluster `streaming-app-eks` (`us-east-1`), images `6-
 |---|---|---|
 | Parcours complet sur le Load Balancer | 13 étapes réussies sur 13 | `app-e2e.png` |
 | 4 microservices UP dans Prometheus | Réussi | `prometheus-targets.png` |
-| Dashboard, nœuds et HPA compris | À faire | `grafana-*.png` |
-| Charge de 180 s, 20 connexions | 49 902 requêtes réussies, 0 erreur, 277 requêtes/s, p95 de 175 ms | - |
-| Montée du HPA | De 1 à 2 pods au premier essai, puis de 2 à 3 au second (CPU jusqu'à 247 % de la demande) | `hpa-watch.png` |
+| Dashboard, nœuds et HPA compris | Tous les panneaux affichent des données | `grafana-*.png` |
+| Charge 1 : 180 s, 20 connexions | 49 902 requêtes réussies, 0 erreur, 277 requêtes/s, p95 de 175 ms | `grafana-services.png` |
+| Charge 2 : mêmes réglages | 46 239 requêtes réussies, 0 erreur, 257 requêtes/s, p95 de 193 ms | `grafana-services.png` |
+| Montée du HPA | De 1 à 3 pods pendant la charge 2 (CPU jusqu'à 293 % de la demande), retour à 1 pod environ 5 minutes après la charge 1 | `grafana-hpa.png`, `hpa-watch.png` |
 | Alerte `ServiceIndisponible` | Déclenchée pendant une vraie panne de 3 services | `prometheus-alertes.png` |
 | Suppression vérifiée | À faire | `aws-vide.png` |
 
 ### Problèmes rencontrés
 
-- **Charge lancée depuis un PC :** le premier essai a saturé la connexion internet locale et a été interrompu. Le second a tourné dans un pod du cluster, avec le même script et l'URL du Load Balancer.
-- **HPA annulé par ArgoCD :** le chart fixe `replicas: 1`, et ArgoCD a ramené le gateway de 2 à 1 pod pendant le premier essai. Le second a été fait après avoir réglé ArgoCD pour ignorer ce champ (voir [déploiement](deploiement-aws.md)).
+- **Charge lancée depuis un PC :** un premier essai a saturé la connexion internet locale et a été interrompu. Les charges 1 et 2 ont tourné dans un pod du cluster, avec le même script et l'URL du Load Balancer.
+- **HPA annulé par ArgoCD :** le chart fixe `replicas: 1`, et ArgoCD a ramené le gateway de 2 à 1 pod pendant cet essai interrompu. Les charges 1 et 2 ont été lancées après avoir réglé ArgoCD pour ignorer ce champ (voir [déploiement](deploiement-aws.md)).
 
 ## Problème connu
 
