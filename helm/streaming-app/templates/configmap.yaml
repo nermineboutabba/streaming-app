@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: streaming-app-config
+  labels:
+    app.kubernetes.io/part-of: streaming-app
+data:
+  USER_SERVICE_URL: "user-service:{{ .Values.userService.grpcPort }}"
+  VIDEO_SERVICE_URL: "video-service:{{ .Values.videoService.grpcPort }}"
+  INTERACTION_SERVICE_URL: "interaction-service:{{ .Values.interactionService.grpcPort }}"
+  VIDEO_HTTP_URL: "http://video-service:{{ .Values.videoService.httpPort }}"
+  KAFKA_BROKER: {{ .Values.config.kafkaBroker | quote }}
+  JWT_EXPIRES: {{ .Values.config.jwtExpires | quote }}
