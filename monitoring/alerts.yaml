@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: streaming-app-alerts
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: streaming-app
+spec:
+  groups:
+    - name: streaming-app
+      rules:
+        # Un Deployment (service ou Kafka) n'a plus aucun pod prêt depuis 1 minute.
+        - alert: ServiceIndisponible
+          expr: kube_deployment_status_replicas_available{namespace="streaming-app"} < 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.deployment }} n'a aucun pod disponible"
+            description: "Vérifier avec : kubectl get pods -n streaming-app"
+
+        # Plus de 5 % des requêtes HTTP du gateway échouent (codes 5xx) pendant 2 minutes.
+        # Les appels automatiques à /health sont exclus pour ne pas fausser le taux.
+        - alert: TauxErreurs5xxEleve
+          expr: |
+            sum(rate(gateway_http_requests_total{status_code=~"5..", route!="/health"}[2m]))
+              /
+            sum(rate(gateway_http_requests_total{route!="/health"}[2m]))
+              > 0.05
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Taux d'erreurs 5xx du gateway supérieur à 5 %"
+            description: "Taux actuel : {{ $value | humanizePercentage }}"
